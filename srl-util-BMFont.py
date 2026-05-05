@@ -1,7 +1,10 @@
 import sys
 import struct, os
 
-def conv(file):
+import PIL
+import PIL.ImageOps
+
+def conv(file, outDir):
     print("Not implemented yet - ", file)
     #extract the filename from that path
     filename = os.path.basename(file)
@@ -14,7 +17,7 @@ def conv(file):
     print("Folder Path: ", folderPath)
     data = loadJson(file)
     #listChars(data)
-    extractChars(data, folderPath+ "\\" + bitmapFilename)
+    extractChars(data, folderPath+ "\\" + bitmapFilename, outDir) # pass the outDir to the extractChars function   
     return
 
 def loadJson(file):
@@ -28,12 +31,11 @@ def listChars(data):
     for char in chars:
         print("Char: ", char)
 
-def extractChars(data, bitmapFilename):
+def extractChars(data, bitmapFilename, outDir):
     chars = data["chars"]
     for char in chars:
         charData = getCharData(char)
-        extractCharFromBitmap(charData, bitmapFilename)
-    
+        extractCharFromBitmap(charData, bitmapFilename, outDir)
 
 def getCharData(char):
     charData = {
@@ -48,18 +50,43 @@ def getCharData(char):
     }
     return charData
 
-def extractCharFromBitmap(charData, bitmapFilename):
+def extractCharFromBitmap(charData, bitmapFilename, outDir):
     from PIL import Image
-    if charData['id'] == 32: # if the char is a space, skip it
-        return None
+    #if charData['id'] == 32: # if the char is a space, skip it
+    #    return None
     print("Extracting char ", charData["id"], " from bitmap ", bitmapFilename)
-    print("Char data: ", charData)
     img = Image.open(bitmapFilename)
     charImg = img.crop((charData["x"], charData["y"], charData["x"] + charData["width"], charData["y"] + charData["height"]))
-   # charImg.convert("Palette") # convert to palette mode
-    #extract folder path from the file path
-    folderPath = os.path.dirname(bitmapFilename)
-    charImg.save(f"{folderPath}\\{charData['id']}.tga") # save the char image as a tga file with the char id as the filename
+    #compute image aspect ratio
+    aspectRatio = charData["width"] / charData["height"]
+    #resize the image to have a width of 32 pixels, keeping the aspect ratio
+    charImg = charImg.resize((32, int(32 / aspectRatio)), Image.Resampling.NEAREST)
+    
+   
+    #charImg.info['transparency'] = 1 # set the transparent color index to 0
+    charImg = charImg.convert("RGBA").convert("P", palette=Image.WEB, colors=2) # +1 to add the transparent color to the palette
+    #charImg.apply_transparency() # apply the transparency to the image
+
+    print("id: ", charData["id"])
+    print("char palette: ", charImg.getpalette())
+    print("top left pixel: ", charImg.getpixel((0,0)))
+
+    if charImg.getpixel((0,0)) != 0: # todo : swap the pixel colors of the whole image between palette index 0 and 1
+        #swap the pixel colors of the whole image between palette index 0 and 1
+        for x in range(charImg.width):
+            for y in range(charImg.height):
+                if charImg.getpixel((x,y)) == 0:
+                    charImg.putpixel((x,y), 1)
+                else:
+                    charImg.putpixel((x,y), 0)
+
+    
+    #verify if outDir exists, if not create it
+    if not os.path.exists(outDir):
+        os.makedirs(outDir)
+   
+   # charImg.save(f"{outDir}\\{charData['id']}.png", transparency=1) # save the char image as a tga file with the char id as the filename
+    charImg.save(f"{outDir}\\{charData['id']}.TGA", compression='rle') # save the char image as a tga file with the char id as the filename
     return charImg
 
 
@@ -68,10 +95,10 @@ def main(inp):
     
     match inp[1] :
         case "convert" : 
-            conv(inp[2])
+            conv(inp[2] , inp[3])
         case _:
             print("Comando não reconhecido - ", inp[1] )
-            print("Usage: srl-util-BMFont.py convert <file>")
+            print("Usage: srl-util-BMFont.py convert <file> <out dir> ")
             return 
 if __name__ == "__main__": # ...se for chamada na linha de comando...
     main(sys.argv)
