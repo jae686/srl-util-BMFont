@@ -60,12 +60,16 @@ def extractCharFromBitmap(charData, bitmapFilename, outDir):
     #compute image aspect ratio
     aspectRatio = charData["width"] / charData["height"]
     #resize the image to have a width of 32 pixels, keeping the aspect ratio
-    charImg = charImg.resize((32, int(32 / aspectRatio)), Image.Resampling.NEAREST)
+    imageWidth = 64
+    charImg = charImg.resize((imageWidth, int(imageWidth / aspectRatio)), Image.Resampling.NEAREST)
     
    
     #charImg.info['transparency'] = 1 # set the transparent color index to 0
-    charImg = charImg.convert("RGBA").convert("P", palette=Image.WEB, colors=2) # +1 to add the transparent color to the palette
+    charImg = charImg.convert("RGBA").convert("P", palette=Image.ADAPTIVE, colors=2) # +1 to add the transparent color to the palette
     #charImg.apply_transparency() # apply the transparency to the image
+
+   # custom_palette =  [0, 0, 0, 255, 255, 255, 128, 128, 128, 255, 0, 0, 0, 255, 0, 0, 255, 255, 0, 255, 0, 128, 255, 0, 128, 200, 36, 0, 128, 45, 0, 70, 3, 128, 32, 64, 0, 126, 60, 127, 200, 32, 0, 64, 128, 0, 64, 64] 
+   # charImg.putpalette(custom_palette)
 
     print("id: ", charData["id"])
     print("char palette: ", charImg.getpalette())
